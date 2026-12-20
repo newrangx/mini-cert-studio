@@ -47,6 +47,10 @@
     classic: { label:'클래식 골드 (샘플 원본)', src:'assets/frame-classic.png' },
     simple:  { label:'심플 라인 (내장)',        data: simpleFrameSvg() },
   };
+  // 테두리 선택 UI(#grpFrame) 노출 여부. 지금은 기본 'classic' 고정.
+  // 테두리 종류를 늘려 선택하게 할 때 true로 바꾸면 된다.
+  const FRAME_OPTIONS_UI = false;
+  const DEFAULT_FRAME = 'classic';
   function simpleFrameSvg() {
     const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 153.07 221.1">
 <rect width="153.07" height="221.1" fill="#fff"/>
@@ -77,12 +81,13 @@
     issuer: { y:194.5, size:11 },
     badge:  { x:21, y:176.5, w:27, h:26.1 },
   };
-  const STAMP = { cx:122.8, cy:186.6 };
+  // 도장은 크기·진하기 옵션 없이 이 기본값으로 고정한다.
+  const STAMP = { cx:122.8, cy:186.6, size:20, opacity:1 };
 
   /* ────────── 상태 ────────── */
   const state = {
     template: 'classic',
-    frame: 'classic',
+    frame: DEFAULT_FRAME,
     certNoOn: true, certNo: '제28-5호',
     title: '미니 상장',
     recipient: '홍길동',
@@ -94,7 +99,7 @@
     font: 'notoserif',
     bgOpacity: 0.12,
     heroZoom: 1, heroPos: 0, heroRadius: 6, heroBlur: false,
-    stampOn: false, stampSize: 20, stampOpacity: 1,
+    stampOn: false,
     actualSize: false,
   };
   const imgs = { bgLogo:null, hero:null, stamp:null, issuerLogo:null };
@@ -306,18 +311,28 @@
     drawIssuer(c, f, LI.issuer, LI.badge, state.template);
   }
 
-  /* 하단 수여처: 배지·도장을 피한 구간 안에서 가운데 정렬, 안 맞으면 자동 축소 */
-  function drawIssuer(c, f, pos, badge, tpl) {
+  /* 하단 수여처
+   * - 배지 OFF: 도장 유무와 상관없이 항상 상장 가운데(CX)에 정렬한다.
+   *   도장과 겹칠 만큼 길면 가운데를 유지한 채 양쪽 여백을 같게 두고 글자만 축소한다.
+   * - 배지 ON: 배지 오른쪽 ~ 도장(또는 오른쪽 여백) 사이 구간의 가운데에 놓는다.
+   */
+  function drawIssuer(c, f, pos, badge) {
     const text = state.issuer.trim();
     if (!text && !imgs.issuerLogo) return;
-    let left = 22, right = W - 22;
-    if (state.badgeOn) left = badge.x + badge.w + 2.5;
-    if (state.stampOn && imgs.stamp) {
-      const sz0 = state.stampSize;
-      right = Math.min(right, STAMP.cx - sz0 / 2 - 2.5);
+    const M = 22; // 좌우 기본 여백
+    const stampLeft = (state.stampOn && imgs.stamp) ? STAMP.cx - STAMP.size / 2 - 2.5 : null;
+    let cx, avail;
+    if (state.badgeOn) {
+      const left = badge.x + badge.w + 2.5;
+      const right = Math.min(W - M, stampLeft == null ? W - M : stampLeft);
+      avail = Math.max(20, right - left);
+      cx = (left + right) / 2;
+    } else {
+      cx = CX;
+      const rightLimit = stampLeft == null ? W - M : stampLeft;
+      const half = Math.max(10, Math.min(CX - M, rightLimit - CX));
+      avail = half * 2;
     }
-    const avail = Math.max(20, right - left);
-    const cx = (left + right) / 2;
 
     let sz = pos.size * f.mul;
     const lsEm = -0.03;
@@ -346,9 +361,9 @@
   }
 
   function drawStamp(c) {
-    const sz = state.stampSize;
+    const sz = STAMP.size;
     c.save();
-    c.globalAlpha = state.stampOpacity;
+    c.globalAlpha = STAMP.opacity;
     c.globalCompositeOperation = 'multiply'; // 흰 바탕 JPG도 인주만 남김
     c.drawImage(imgs.stamp, STAMP.cx - sz / 2, STAMP.cy - sz / 2, sz, sz);
     c.restore();
@@ -499,7 +514,10 @@
       applyTemplateUI();
       render();
     }));
-    $('frameSel').addEventListener('change', e => { state.frame = e.target.value; render(); });
+    // 테두리: 옵션 UI는 기본 숨김(FRAME_OPTIONS_UI=false). 켤 때만 선택값을 쓴다.
+    $('grpFrame').hidden = !FRAME_OPTIONS_UI;
+    if (!FRAME_OPTIONS_UI) { state.frame = DEFAULT_FRAME; $('frameSel').value = DEFAULT_FRAME; }
+    $('frameSel').addEventListener('change', e => { if (FRAME_OPTIONS_UI) { state.frame = e.target.value; render(); } });
 
     const txt = (id, key, onAny) => $(id).addEventListener('input', e => { state[key] = e.target.value; onAny && onAny(); render(); });
     txt('certNo', 'certNo');
@@ -570,8 +588,6 @@
       e.target.value = '';
     });
     $('stampClear').addEventListener('click', () => { imgs.stamp = null; state.stampOn = false; $('stampOn').checked = false; $('stampName').textContent = '없음'; $('stampClear').hidden = true; render(); });
-    $('stampSize').addEventListener('input', e => { state.stampSize = parseFloat(e.target.value); $('stampSizeVal').textContent = state.stampSize + 'pt'; render(); });
-    $('stampOpacity').addEventListener('input', e => { state.stampOpacity = +e.target.value / 100; $('stampOpacityVal').textContent = e.target.value + '%'; render(); });
     $('stampSample').addEventListener('click', () => { loadStampDataUrl('assets/stamp-sample.png', '샘플 직인'); });
     $('stampPull').addEventListener('click', () => {
       let d = null;

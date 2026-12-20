@@ -46,7 +46,8 @@
       <p class="hint" id="tplHint">상장번호·상장명·수상자·내용·날짜·수여처가 들어가는 기본형.</p>
     </div>
 
-    <div class="grp">
+    <!-- 테두리: 지금은 기본(클래식 골드)으로 고정, 선택 UI는 숨김. 종류를 늘릴 때 app.js의 FRAME_OPTIONS_UI를 true로 켜면 다시 보인다. -->
+    <div class="grp" id="grpFrame" hidden>
       <h2 class="grp-t">테두리</h2>
       <select id="frameSel" class="inp">
         <option value="classic">클래식 골드 (샘플 원본)</option>
@@ -143,7 +144,7 @@
         <h2 class="grp-t">금색 '상' 배지</h2>
         <label class="sw"><input type="checkbox" id="badgeOn" checked><span class="sw-ui"></span><span class="sw-t">표시</span></label>
       </div>
-      <p class="hint">왼쪽 아래 금색 메달. 빼면 수여처 글자가 그 자리를 씁니다.</p>
+      <p class="hint">왼쪽 아래 금색 메달. 끄면 메달 없이 수여처가 가운데 정렬됩니다.</p>
     </div>
 
     <div class="grp">
@@ -162,12 +163,6 @@
       <div class="file-row">
         <button type="button" class="btn-s" id="stampSample">샘플 직인 넣기</button>
       </div>
-      <label class="sl-l">크기 <b id="stampSizeVal">20pt</b>
-        <input id="stampSize" type="range" min="12" max="30" step="0.5" value="20">
-      </label>
-      <label class="sl-l">진하기 <b id="stampOpacityVal">100%</b>
-        <input id="stampOpacity" type="range" min="30" max="100" step="1" value="100">
-      </label>
       <p class="hint">흰 배경 JPG도 인주만 남겨 겹쳐 찍습니다.</p>
     </div>
 
