@@ -75,10 +75,6 @@ textarea.inp{height:auto; padding:10px 12px; line-height:1.55; resize:vertical; 
 .inp.small{height:38px; font-size:13px; width:auto}
 select.inp{padding-right:30px; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7684' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 11px center}
 
-.seg{display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--surface-3); padding:4px; border-radius:12px}
-.seg-b{height:38px; border:0; border-radius:9px; background:transparent; color:var(--ink-2); font-weight:600; font-size:13.5px; display:inline-flex; align-items:center; justify-content:center}
-.seg-b.on{background:var(--surface); color:var(--accent-strong); box-shadow:0 1px 2px rgba(17,24,39,.12); font-weight:700}
-
 /* 스위치 */
 .sw{display:inline-flex; align-items:center; gap:7px; cursor:pointer; user-select:none}
 .sw input{position:absolute; opacity:0; width:0; height:0}
@@ -96,6 +92,18 @@ select.inp{padding-right:30px; appearance:none; background-image:url("data:image
 .meta-row{display:flex; gap:12px; align-items:end}
 .meta-row .sl-l{flex:1}
 
+/* 작은 텍스트 버튼 (직인 기본 되돌리기) */
+.btn-link{border:0; background:none; padding:4px 2px; font-size:12px; color:var(--ink-3); text-decoration:underline; text-underline-offset:2px; cursor:pointer; white-space:nowrap}
+.btn-link:hover{color:var(--accent-strong)}
+
+/* 날짜 달력 피커 */
+.date-field{position:relative}
+.date-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; cursor:pointer; font-weight:600}
+.date-btn svg{flex:none; color:var(--ink-3)}
+.date-btn:hover{border-color:var(--accent)}
+.date-btn:focus-visible{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.date-native{position:absolute; left:0; top:0; width:1px; height:1px; padding:0; border:0; opacity:0; pointer-events:none}
+
 /* 파일 */
 .file-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:9px}
 .file-name{font-size:12.5px; color:var(--ink-3); max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -104,9 +112,19 @@ select.inp{padding-right:30px; appearance:none; background-image:url("data:image
 .btn-s.wide{width:100%; margin-top:8px}
 a.btn-s, a.ghost{text-decoration:none}
 a.btn-s.wide{margin-top:8px}
-.go-stamp{border-color:var(--line-strong); color:var(--ink-2); font-weight:700; gap:4px}
-.go-stamp:hover{border-color:#C0392B; color:#B42318}
-[data-theme="dark"] .go-stamp:hover{color:#F97066; border-color:#F97066}
+
+/* 접기/펼치기 섹션 (중앙 배경 로고 — 기본 접힘) */
+details.fold{padding:0}
+details.fold > summary{display:flex; align-items:center; gap:8px; padding:16px 0; cursor:pointer; user-select:none; list-style:none}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary:focus-visible{outline:none}
+details.fold > summary:focus-visible .fold-t{text-decoration:underline}
+.fold-t{margin:0; flex:none}
+.fold-note{font-size:12px; color:var(--ink-3); margin-left:auto}
+.fold-ico{flex:none; color:var(--ink-3); transition:transform .16s}
+details.fold[open] > summary .fold-ico{transform:rotate(180deg)}
+details.fold > summary:hover .fold-t{color:var(--ink)}
+.fold-body{padding:0 0 16px}
 .btn-primary{display:inline-flex; align-items:center; justify-content:center; height:40px; padding:0 18px; border:1px solid var(--solid); border-radius:10px; background:var(--solid); color:var(--solid-ink); font-size:13.5px; font-weight:700; line-height:1}
 .btn-primary:hover{background:var(--solid-hover); border-color:var(--solid-hover)}
 

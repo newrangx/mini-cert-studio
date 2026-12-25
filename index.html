@@ -12,9 +12,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Nanum+Myeongjo:wght@400;700;800&family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Gowun+Dodum&family=Jua&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Dongle:wght@400;700&display=swap">
-<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
-<link rel="stylesheet" href="style.css?v=20261221">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Jua&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="style.css?v=20261225">
 </head>
 <body>
 <header class="top">
@@ -24,7 +23,6 @@
       <p class="sub">54×78mm · 신용카드보다 조금 긴 미니 자석 상장 · 실물 pt 기준</p>
     </div>
     <div class="top-act">
-      <a class="ghost link go-stamp" href="https://newrangx.github.io/stamp-studio/" target="_blank" rel="noopener">🔴 도장 만들기 사이트 열기</a>
       <button class="ghost icon-btn" id="themeBtn" type="button" aria-label="라이트/다크 전환">
         <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -37,13 +35,10 @@
   <!-- ─────────── 설정 패널 ─────────── -->
   <section class="panel" aria-label="시안 설정">
 
-    <div class="grp">
-      <h2 class="grp-t">템플릿</h2>
-      <div class="seg" id="tplSeg" role="tablist">
-        <button type="button" class="seg-b on" data-tpl="classic" role="tab">일반 상장형</button>
-        <button type="button" class="seg-b" data-tpl="image" role="tab">이미지 중심형</button>
-      </div>
-      <p class="hint" id="tplHint">상장번호·상장명·수상자·내용·날짜·수여처가 들어가는 기본형.</p>
+    <div class="grp" id="grpFont">
+      <h2 class="grp-t">폰트</h2>
+      <select id="fontSel" class="inp"></select>
+      <p class="hint">모두 상업용 무료(오픈 라이선스) 폰트. 상장 내용은 모든 폰트에서 더 굵게 찍힙니다.</p>
     </div>
 
     <!-- 테두리: 지금은 기본(클래식 골드)으로 고정, 선택 UI는 숨김. 종류를 늘릴 때 app.js의 FRAME_OPTIONS_UI를 true로 켜면 다시 보인다. -->
@@ -61,7 +56,7 @@
         <label class="sw"><input type="checkbox" id="certNoOn" checked><span class="sw-ui"></span><span class="sw-t">표시</span></label>
       </div>
       <input id="certNo" class="inp" type="text" value="제28-5호" maxlength="20" placeholder="제28-5호">
-      <p class="hint">왼쪽 위에 작게 표시 (7pt). 끄면 자리를 비웁니다.</p>
+      <p class="hint">왼쪽 위에 작게 표시 (7pt). 끄면 상장명·수상자·내용이 조금 위로 올라갑니다.</p>
     </div>
 
     <div class="grp">
@@ -92,7 +87,14 @@
 
     <div class="grp">
       <h2 class="grp-t">날짜</h2>
-      <input id="date" class="inp" type="text" value="2026년 12월 19일" maxlength="20">
+      <div class="date-field">
+        <button type="button" class="inp date-btn" id="dateBtn" aria-haspopup="dialog" aria-label="날짜 선택 달력 열기">
+          <span id="dateLabel">2026년 12월 25일</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 9.8h17"/></svg>
+        </button>
+        <input id="datePick" class="date-native" type="date" aria-label="날짜 선택" tabindex="-1">
+      </div>
+      <p class="hint">달력에서 날짜를 고르면 상장에 “2026년 12월 25일” 형식으로 들어갑니다.</p>
     </div>
 
     <div class="grp">
@@ -106,70 +108,34 @@
       </div>
     </div>
 
-    <div class="grp" id="grpBgLogo">
-      <h2 class="grp-t">중앙 배경 로고</h2>
-      <div class="file-row">
-        <label class="btn-s" for="bgLogo">로고·워터마크 이미지</label>
-        <input id="bgLogo" type="file" accept="image/*" hidden>
-        <span class="file-name" id="bgLogoName">없음</span>
-        <button type="button" class="btn-s" id="bgLogoClear" hidden>없음</button>
+    <details class="grp fold" id="grpBgLogo">
+      <summary class="fold-sum">
+        <span class="grp-t fold-t">중앙 배경 로고</span>
+        <span class="fold-note">워터마크 · 선택</span>
+        <svg class="fold-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="fold-body">
+        <div class="file-row">
+          <label class="btn-s" for="bgLogo">로고·워터마크 이미지</label>
+          <input id="bgLogo" type="file" accept="image/*" hidden>
+          <span class="file-name" id="bgLogoName">없음</span>
+          <button type="button" class="btn-s" id="bgLogoClear" hidden>빼기</button>
+        </div>
+        <label class="sl-l" id="bgOpacityRow">투명도 <b id="bgOpacityVal">12%</b>
+          <input id="bgOpacity" type="range" min="0" max="100" step="1" value="12">
+        </label>
       </div>
-      <label class="sl-l" id="bgOpacityRow">투명도 <b id="bgOpacityVal">12%</b>
-        <input id="bgOpacity" type="range" min="0" max="100" step="1" value="12">
-      </label>
-    </div>
+    </details>
 
-    <div class="grp" id="grpHero">
-      <h2 class="grp-t">큰 이미지 (사진·일러스트)</h2>
+    <div class="grp" id="grpStamp">
+      <h2 class="grp-t">직인</h2>
       <div class="file-row">
-        <label class="btn-s" for="heroImg">이미지 올리기</label>
-        <input id="heroImg" type="file" accept="image/*" hidden>
-        <span class="file-name" id="heroImgName">없음</span>
-        <button type="button" class="btn-s" id="heroImgClear" hidden>빼기</button>
-      </div>
-      <label class="sl-l">확대 <b id="heroZoomVal">100%</b>
-        <input id="heroZoom" type="range" min="100" max="260" step="5" value="100">
-      </label>
-      <label class="sl-l">세로 위치 <b id="heroPosVal">가운데</b>
-        <input id="heroPos" type="range" min="-100" max="100" step="1" value="0">
-      </label>
-      <label class="sl-l">모서리 둥글기 <b id="heroRadiusVal">6</b>
-        <input id="heroRadius" type="range" min="0" max="16" step="1" value="6">
-      </label>
-      <label class="sw"><input type="checkbox" id="heroBlur"><span class="sw-ui"></span><span class="sw-t">배경 흐리게 (사진일 때)</span></label>
-    </div>
-
-    <div class="grp">
-      <div class="row-head">
-        <h2 class="grp-t">금색 '상' 배지</h2>
-        <label class="sw"><input type="checkbox" id="badgeOn" checked><span class="sw-ui"></span><span class="sw-t">표시</span></label>
-      </div>
-      <p class="hint">왼쪽 아래 금색 메달. 끄면 메달 없이 수여처가 가운데 정렬됩니다.</p>
-    </div>
-
-    <div class="grp">
-      <div class="row-head">
-        <h2 class="grp-t">도장 (직인)</h2>
-        <label class="sw"><input type="checkbox" id="stampOn"><span class="sw-ui"></span><span class="sw-t">넣기</span></label>
-      </div>
-      <div class="file-row">
-        <label class="btn-s" for="stampFile">도장 이미지</label>
+        <label class="btn-s" for="stampFile">직인 직접 넣기</label>
         <input id="stampFile" type="file" accept="image/*" hidden>
-        <span class="file-name" id="stampName">없음</span>
-        <button type="button" class="btn-s" id="stampClear" hidden>빼기</button>
+        <span class="file-name" id="stampName">기본 직인</span>
+        <button type="button" class="btn-link" id="stampReset" hidden>기본 도장으로 되돌리기</button>
       </div>
-      <button type="button" class="btn-s wide" id="stampPull">도장 스튜디오에서 최근 도장 불러오기</button>
-      <a class="btn-s wide go-stamp" id="goStamp" href="https://newrangx.github.io/stamp-studio/" target="_blank" rel="noopener">🔴 도장 만들기 사이트 열기</a>
-      <div class="file-row">
-        <button type="button" class="btn-s" id="stampSample">샘플 직인 넣기</button>
-      </div>
-      <p class="hint">흰 배경 JPG도 인주만 남겨 겹쳐 찍습니다.</p>
-    </div>
-
-    <div class="grp">
-      <h2 class="grp-t">폰트</h2>
-      <select id="fontSel" class="inp"></select>
-      <p class="hint">모두 상업용 무료(오픈 라이선스) 폰트. 산돌명조네오 느낌은 Noto Serif KR·마루부리.</p>
+      <p class="hint">이미지를 넣지 않으면 원본 샘플의 기본 직인이 그대로 들어갑니다.</p>
     </div>
 
   </section>
@@ -177,7 +143,7 @@
   <!-- ─────────── 미리보기 ─────────── -->
   <section class="stage" aria-label="미리보기">
     <div class="stage-bar">
-      <div class="stage-info"><b id="stageTitle">일반 상장형</b> <span id="stageSize">화면 약 480px 폭 · 비율 54×78mm</span></div>
+      <div class="stage-info"><b>일반 상장형</b> <span id="stageSize">화면 약 470px 폭 · 비율 54×78mm</span></div>
       <button type="button" class="btn-s" id="actualBtn">실물 크기 54×78mm로 보기</button>
     </div>
     <div class="canvas-hold" id="canvasHold">
@@ -186,10 +152,6 @@
     </div>
     <div class="stage-foot">
       <div class="exp-row">
-        <select id="dpiSel" class="inp small">
-          <option value="600">600dpi · 1276×1843px</option>
-          <option value="300">300dpi · 638×920px</option>
-        </select>
         <button type="button" class="btn-primary" id="savePng">고해상도 PNG 저장</button>
         <button type="button" class="btn-s" id="copyOrder">주문 복사용 텍스트 복사</button>
       </div>
@@ -199,6 +161,6 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261221"></script>
+<script src="app.js?v=20261225"></script>
 </body>
 </html>

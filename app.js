@@ -12,27 +12,19 @@
   /* ────────── 폰트 레지스트리 (모두 상업용 무료) ────────── */
   const FONTS = [
     { id:'notoserif',    label:'명조 · Noto Serif KR (기본, 산돌명조네오 대체)', family:"'Noto Serif KR'", weights:[400,500,600,700,900], mul:1,    titleMul:1 },
-    { id:'maruburi',     label:'명조 · 마루부리 (네이버 무료)',                   family:"'MaruBuri'", kind:'maru', weights:[400], mul:1.0,  titleMul:1 },
-    { id:'nanummyeongjo',label:'명조 · 나눔명조',                                 family:"'Nanum Myeongjo'", weights:[400,700,800], mul:1, titleMul:1 },
     { id:'gowunbatang',  label:'명조 · 고운바탕',                                 family:"'Gowun Batang'", weights:[400,700], mul:1, titleMul:1 },
     { id:'songmyung',    label:'명조 · 송명 (제목에 힘 있는 명조)',               family:"'Song Myung'", weights:[400], single:true, mul:1.02, titleMul:1.04 },
     { id:'pretendard',   label:'고딕 · Pretendard (모던)',                        family:"Pretendard", weights:[400,500,600,700,800,900], mul:1, titleMul:1 },
-    { id:'gowundodum',   label:'고딕 · 고운돋움 (부드러운 고딕)',                 family:"'Gowun Dodum'", weights:[400], single:true, mul:1.02, titleMul:1 },
     { id:'jua',          label:'귀여운 · 주아 (둥근)',                            family:"Jua", weights:[400], single:true, mul:1.0,  titleMul:1 },
     { id:'gaegu',        label:'손글씨 · 개구',                                   family:"Gaegu", weights:[400,700], mul:1.22, titleMul:1.22, bodyMul:1.26 },
     { id:'nanumpen',     label:'손글씨 · 나눔펜',                                 family:"'Nanum Pen Script'", weights:[400], single:true, mul:1.36, titleMul:1.3, bodyMul:1.44 },
-    { id:'dongle',       label:'귀여운 · 동글',                                   family:"Dongle", weights:[400,700], mul:1.2, titleMul:1.16, bodyMul:1.22 },
   ];
   const FONT = (id) => FONTS.find(f => f.id === id) || FONTS[0];
 
-  /* 역할별 굵기 */
-  const ROLE = { title:900, name:700, body:500, date:600, issuer:700, certNo:700 };
+  /* 역할별 굵기 — 본문은 실제 로드되는 더 굵은 weight(700)로 */
+  const ROLE = { title:900, name:700, body:700, date:600, issuer:700, certNo:700 };
 
   function faceSpec(f, weight) {
-    if (f.kind === 'maru') {
-      const fam = weight >= 600 ? "'MaruBuriBold'" : "'MaruBuri'";
-      return { fam, weight: 400 };
-    }
     if (f.single) return { fam: f.family, weight: 400 };
     return { fam: f.family, weight };
   }
@@ -73,20 +65,14 @@
     issuer: { y:189.98, size:11 },
     badge:  { x:20.5, y:171.5, w:31, h:30 },
   };
-  const LI = { // 이미지 중심형
-    title:  { cx:CX, y:44.5, size:19, maxW:116 },
-    name:   { cx:CX, y:63.5, size:13, lsEm:0.22, maxW:116 },
-    hero:   { x:24, y:71.5, w:105.07, h:86.5 },
-    date:   { cx:CX, y:172.5, size:10, lsEm:0.05, maxW:104 },
-    issuer: { y:194.5, size:11 },
-    badge:  { x:21, y:176.5, w:27, h:26.1 },
-  };
-  // 도장은 크기·진하기 옵션 없이 이 기본값으로 고정한다.
-  const STAMP = { cx:122.8, cy:186.6, size:20, opacity:1 };
+  // 도장은 원본 샘플 SVG에서 그대로 추출한 붉은 직인(#cf0e19, 투명 배경)을
+  // 원본 좌표(bbox 112.85,176.54 / 19.87×19.87pt) 그대로 고정한다.
+  const STAMP = { cx:122.785, cy:186.475, size:19.87 };
+  // 상장번호를 끄면 빈 자리가 남지 않도록 상장명·수상자·내용을 각각 조금씩 위로 올린다.
+  const CERTNO_SHIFT = { title:-4.2, name:-2.8, body:-1.8 };
 
   /* ────────── 상태 ────────── */
   const state = {
-    template: 'classic',
     frame: DEFAULT_FRAME,
     certNoOn: true, certNo: '제28-5호',
     title: '미니 상장',
@@ -95,22 +81,28 @@
     bodySize: 11,
     date: fmtToday(),
     issuer: '뉴랑마켓',
-    badgeOn: true,
     font: 'notoserif',
     bgOpacity: 0.12,
-    heroZoom: 1, heroPos: 0, heroRadius: 6, heroBlur: false,
-    stampOn: false,
     actualSize: false,
   };
-  const imgs = { bgLogo:null, hero:null, stamp:null, issuerLogo:null };
+  const imgs = { bgLogo:null, issuerLogo:null, stamp:null }; // stamp: 사용자가 ‘직인 직접 넣기’로 넣은 이미지
 
   function fmtToday() {
     const d = new Date();
     return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
   }
+  function isoOf(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function koreanDate(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m) return '';
+    return `${+m[1]}년 ${+m[2]}월 ${+m[3]}일`;
+  }
 
   /* ────────── 이미지 자산 ────────── */
-  const assets = { emblem:null, frames:{} };
+  const assets = { emblem:null, stamp:null, frames:{} };
   function loadAsset(url) {
     return new Promise((res) => {
       const im = new Image();
@@ -121,6 +113,7 @@
   }
   async function initAssets() {
     assets.emblem = await loadAsset('assets/emblem-gold.png');
+    assets.stamp = await loadAsset('assets/stamp-default.svg');
     for (const [k, f] of Object.entries(FRAMES)) {
       assets.frames[k] = await loadAsset(f.src || f.data);
     }
@@ -140,7 +133,7 @@
     const w = c.measureText(text).width - (ls || 0);
     return w;
   }
-  function drawLine(c, text, x, y, { align = 'center', ls = 0 } = {}) {
+  function drawLine(c, text, x, y, { align = 'center', ls = 0, embolden = false } = {}) {
     c.letterSpacing = ls + 'px';
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
@@ -149,6 +142,7 @@
     if (align === 'center') sx = x - w / 2;
     else if (align === 'right') sx = x - w;
     c.fillText(text, sx, y);
+    if (embolden) c.strokeText(text, sx, y);  // 단일 weight 서체용 살짝 굵게
     c.letterSpacing = '0px';
     return w;
   }
@@ -173,20 +167,21 @@
     if (fr && fr.complete && fr.naturalWidth) c.drawImage(fr, 0, 0, W, H);
 
     const f = FONT(state.font);
-    if (state.template === 'classic') drawClassic(c, f); else drawImageTpl(c, f);
+    drawClassic(c, f);
 
-    // 금색 '상' 배지
-    if (state.badgeOn && assets.emblem) {
-      const b = state.template === 'classic' ? L.badge : LI.badge;
-      c.drawImage(assets.emblem, b.x, b.y, b.w, b.h);
+    // 금색 '상' 배지 — 원본 샘플과 같은 기본 고정
+    if (assets.emblem) {
+      c.drawImage(assets.emblem, L.badge.x, L.badge.y, L.badge.w, L.badge.h);
     }
-    // 도장
-    if (state.stampOn && imgs.stamp) drawStamp(c);
+    // 도장 — 기본 직인 고정 표시
+    if (assets.stamp) drawStamp(c);
     c.restore();
   }
 
   function drawClassic(c, f) {
     const ink = '#0a0505';
+    const certShown = state.certNoOn && state.certNo.trim().length > 0;
+    const shift = certShown ? { title:0, name:0, body:0 } : CERTNO_SHIFT;
     c.fillStyle = ink;
 
     // 중앙 배경 로고 (워터마크)
@@ -198,7 +193,7 @@
     }
 
     // 상장번호
-    if (state.certNoOn && state.certNo.trim()) {
+    if (certShown) {
       c.fillStyle = '#070102';
       let sz = L.certNo.size * f.mul;
       setFont(c, f, sz, ROLE.certNo);
@@ -212,7 +207,7 @@
       const fit = fitSize(c, f, state.title, sz0, ROLE.title, 0.01, L.title.maxW);
       setFont(c, f, fit.size, ROLE.title);
       c.fillStyle = '#070102';
-      drawLine(c, state.title, L.title.cx, L.title.y, { align:'center', ls: fit.ls });
+      drawLine(c, state.title, L.title.cx, L.title.y + shift.title, { align:'center', ls: fit.ls });
     }
 
     // 수상자 (오른쪽 정렬)
@@ -222,7 +217,7 @@
       const fit = fitSize(c, f, state.recipient, sz0, ROLE.name, lsEm, L.name.maxW);
       setFont(c, f, fit.size, ROLE.name);
       c.fillStyle = '#040000';
-      drawLine(c, state.recipient, L.name.right, L.name.y, { align:'right', ls: fit.ls });
+      drawLine(c, state.recipient, L.name.right, L.name.y + shift.name, { align:'right', ls: fit.ls });
     }
 
     // 상장 내용
@@ -231,13 +226,22 @@
       const sz = state.bodySize * mul;
       setFont(c, f, sz, ROLE.body);
       c.fillStyle = '#070102';
+      // 본문은 모든 폰트에서 더 굵게 — 700 weight가 실제로 있는 서체는 그 weight,
+      // 단일 weight 서체(송명·주아·나눔펜)는 같은 색 외곽선으로 살짝 굵게 그린다.
+      const embolden = faceSpec(f, ROLE.body).weight < 700;
+      if (embolden) {
+        c.lineJoin = 'round';
+        c.lineWidth = Math.max(0.16, sz * 0.03);
+        c.strokeStyle = '#070102';
+      }
       const lines = state.body.replace(/\r/g, '').split('\n').map(t => t.trim()).filter((t, i, a) => t.length > 0 || (i > 0 && i < a.length - 1));
       const lh = state.bodySize * L.body.lh;
       const n = lines.length;
-      const firstY = L.body.midY - (n - 1) * lh / 2 + state.bodySize * 0.34;
+      const firstY = (L.body.midY + shift.body) - (n - 1) * lh / 2 + state.bodySize * 0.34;
       lines.forEach((ln, i) => {
-        drawLine(c, ln, L.body.cx, firstY + i * lh, { align:'center', ls: 0 });
+        drawLine(c, ln, L.body.cx, firstY + i * lh, { align:'center', ls: 0, embolden });
       });
+      if (embolden) c.lineWidth = 1;
     }
 
     // 날짜
@@ -248,91 +252,20 @@
       drawLine(c, state.date, L.date.cx, L.date.y, { align:'center', ls: sz * L.date.lsEm });
     }
 
-    drawIssuer(c, f, L.issuer, L.badge, state.template);
+    drawIssuer(c, f, L.issuer);
   }
 
-  function drawImageTpl(c, f) {
-    // 상장명
-    {
-      const sz0 = LI.title.size * f.titleMul;
-      const fit = fitSize(c, f, state.title, sz0, ROLE.title, 0.01, LI.title.maxW);
-      setFont(c, f, fit.size, ROLE.title);
-      c.fillStyle = '#070102';
-      drawLine(c, state.title, LI.title.cx, LI.title.y, { align:'center', ls: fit.ls });
-    }
-    // 수상자
-    {
-      const sz0 = LI.name.size * f.mul;
-      const fit = fitSize(c, f, state.recipient, sz0, ROLE.name, LI.name.lsEm, LI.name.maxW);
-      setFont(c, f, fit.size, ROLE.name);
-      c.fillStyle = '#040000';
-      drawLine(c, state.recipient, LI.name.cx, LI.name.y, { align:'center', ls: fit.ls });
-    }
-    // 큰 이미지 영역
-    const { x:bx, y:by, w:bw, h:bh } = LI.hero;
-    const r = Math.min(state.heroRadius, Math.min(bw, bh) / 2);
-    c.save();
-    roundRect(c, bx, by, bw, bh, r); c.clip();
-    if (imgs.hero) {
-      const im = imgs.hero, iw = im.naturalWidth, ih = im.naturalHeight;
-      const base = Math.max(bw / iw, bh / ih) * state.heroZoom;
-      const dw = iw * base, dh = ih * base;
-      const slack = Math.max(0, (dh - bh) / 2);
-      const dy = by + (bh - dh) / 2 + (state.heroPos / 100) * slack;
-      const dx = bx + (bw - dw) / 2;
-      if (state.heroBlur) {
-        c.filter = `blur(${(2.6 * (1 + (state.heroZoom - 1) * 0.2)).toFixed(2)}px)`;
-        c.drawImage(im, dx - 3, dy - 3, dw + 6, dh + 6);
-        c.filter = 'none';
-      } else {
-        c.drawImage(im, dx, dy, dw, dh);
-      }
-    } else {
-      c.fillStyle = '#F1F3F5'; c.fillRect(bx, by, bw, bh);
-      c.strokeStyle = '#CBD3DB'; c.lineWidth = 0.6; c.setLineDash([2.4, 2]);
-      roundRect(c, bx + 2.5, by + 2.5, bw - 5, bh - 5, Math.max(0, r - 1)); c.stroke(); c.setLineDash([]);
-      c.fillStyle = '#8B96A3'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      setFont(c, f, 7.2, 500); c.fillText('사진 · 일러스트 올리기', bx + bw / 2, by + bh / 2 - 5);
-      setFont(c, f, 5.6, 400); c.fillText('확대·세로 위치 조절 가능', bx + bw / 2, by + bh / 2 + 6);
-      c.textBaseline = 'alphabetic';
-    }
-    c.restore();
-    // 얇은 테두리
-    c.strokeStyle = 'rgba(120,95,45,.35)'; c.lineWidth = 0.4;
-    roundRect(c, bx, by, bw, bh, r); c.stroke();
-
-    // 날짜
-    {
-      const sz = LI.date.size * f.mul;
-      setFont(c, f, sz, ROLE.date);
-      c.fillStyle = '#040000';
-      drawLine(c, state.date, LI.date.cx, LI.date.y, { align:'center', ls: sz * LI.date.lsEm });
-    }
-    drawIssuer(c, f, LI.issuer, LI.badge, state.template);
-  }
-
-  /* 하단 수여처
-   * - 배지 OFF: 도장 유무와 상관없이 항상 상장 가운데(CX)에 정렬한다.
-   *   도장과 겹칠 만큼 길면 가운데를 유지한 채 양쪽 여백을 같게 두고 글자만 축소한다.
-   * - 배지 ON: 배지 오른쪽 ~ 도장(또는 오른쪽 여백) 사이 구간의 가운데에 놓는다.
-   */
-  function drawIssuer(c, f, pos, badge) {
+  /* 하단 수여처 — 금색 '상' 배지 오른쪽 ~ 도장 왼쪽 사이 구간의 가운데에 놓는다.
+   * 그 폭을 넘으면 글자만 축소한다. */
+  function drawIssuer(c, f, pos) {
     const text = state.issuer.trim();
     if (!text && !imgs.issuerLogo) return;
     const M = 22; // 좌우 기본 여백
-    const stampLeft = (state.stampOn && imgs.stamp) ? STAMP.cx - STAMP.size / 2 - 2.5 : null;
-    let cx, avail;
-    if (state.badgeOn) {
-      const left = badge.x + badge.w + 2.5;
-      const right = Math.min(W - M, stampLeft == null ? W - M : stampLeft);
-      avail = Math.max(20, right - left);
-      cx = (left + right) / 2;
-    } else {
-      cx = CX;
-      const rightLimit = stampLeft == null ? W - M : stampLeft;
-      const half = Math.max(10, Math.min(CX - M, rightLimit - CX));
-      avail = half * 2;
-    }
+    const stampLeft = assets.stamp ? STAMP.cx - STAMP.size / 2 - 2.5 : null;
+    const left = L.badge.x + L.badge.w + 2.5;
+    const right = Math.min(W - M, stampLeft == null ? W - M : stampLeft);
+    const avail = Math.max(20, right - left);
+    const cx = (left + right) / 2;
 
     let sz = pos.size * f.mul;
     const lsEm = -0.03;
@@ -362,23 +295,21 @@
 
   function drawStamp(c) {
     const sz = STAMP.size;
-    c.save();
-    c.globalAlpha = STAMP.opacity;
-    c.globalCompositeOperation = 'multiply'; // 흰 바탕 JPG도 인주만 남김
-    c.drawImage(imgs.stamp, STAMP.cx - sz / 2, STAMP.cy - sz / 2, sz, sz);
-    c.restore();
+    const x0 = STAMP.cx - sz / 2, y0 = STAMP.cy - sz / 2;
+    if (imgs.stamp) {
+      // 직접 넣은 직인: 도장 자리(정사각형) 안에 비율 유지(contain)
+      const im = imgs.stamp;
+      const k = Math.min(sz / im.naturalWidth, sz / im.naturalHeight);
+      const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+      c.save();
+      c.globalCompositeOperation = 'multiply'; // 흰 배경 JPG도 인주만 남김
+      c.drawImage(im, x0 + (sz - dw) / 2, y0 + (sz - dh) / 2, dw, dh);
+      c.restore();
+      return;
+    }
+    if (assets.stamp) c.drawImage(assets.stamp, x0, y0, sz, sz);
   }
 
-  function roundRect(c, x, y, w, h, r) {
-    r = Math.max(0, Math.min(r, w / 2, h / 2));
-    c.beginPath();
-    c.moveTo(x + r, y);
-    c.arcTo(x + w, y, x + w, y + h, r);
-    c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r);
-    c.arcTo(x, y, x + w, y, r);
-    c.closePath();
-  }
   function drawContain(c, im, bx, by, bw, bh) {
     const k = Math.min(bw / im.naturalWidth, bh / im.naturalHeight);
     const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
@@ -430,21 +361,19 @@
   /* ────────── 주문 복사용 텍스트 ────────── */
   function orderText() {
     const f = FONT(state.font);
-    const tpl = state.template === 'classic' ? '일반 상장형' : '이미지 중심형';
     const lines = [];
     lines.push('[미니 자석 상장 시안 주문]');
-    lines.push(`· 템플릿: ${tpl}`);
+    lines.push('· 템플릿: 일반 상장형');
     lines.push(`· 테두리: ${FRAMES[state.frame].label}`);
-    if (state.template === 'classic' && state.certNoOn && state.certNo.trim()) lines.push(`· 상장번호: ${state.certNo.trim()}`);
+    if (state.certNoOn && state.certNo.trim()) lines.push(`· 상장번호: ${state.certNo.trim()}`);
     lines.push(`· 상장명: ${state.title.trim()}`);
     lines.push(`· 수상자: ${state.recipient.trim()}`);
-    if (state.template === 'classic') lines.push(`· 내용: ${state.body.split('\n').map(s => s.trim()).filter(Boolean).join(' / ')}`);
-    else if (imgs.hero) lines.push('· 큰 이미지: 있음');
+    lines.push(`· 내용: ${state.body.split('\n').map(s => s.trim()).filter(Boolean).join(' / ')}`);
     lines.push(`· 날짜: ${state.date.trim()}`);
     lines.push(`· 수여처: ${state.issuer.trim()}${imgs.issuerLogo ? ' (+로고)' : ''}`);
-    lines.push(`· 금색 '상' 배지: ${state.badgeOn ? '표시' : '없음'}`);
-    lines.push(`· 도장: ${state.stampOn && imgs.stamp ? '있음' : '없음'}`);
-    lines.push(`· 폰트: ${f.label.split(' (')[0]}${state.template === 'classic' ? ` · 본문 ${state.bodySize}pt` : ''}`);
+    lines.push("· 금색 '상' 배지: 기본 포함");
+    lines.push(`· 도장: ${imgs.stamp ? '직인 직접 첨부' : '기본 직인(원본 SVG)'}`);
+    lines.push(`· 폰트: ${f.label.split(' (')[0]} · 본문 ${state.bodySize}pt`);
     return lines.join('\n');
   }
   function updateOrderText() { $('orderPrev').textContent = orderText(); }
@@ -456,13 +385,7 @@
     if (loadedFonts.has(key)) return;
     loadedFonts.add(key);
     const jobs = [];
-    if (f.kind === 'maru') {
-      jobs.push(document.fonts.load(`400 20px 'MaruBuri'`, text));
-      jobs.push(document.fonts.load(`400 20px 'MaruBuriSemiBold'`, text));
-      jobs.push(document.fonts.load(`400 20px 'MaruBuriBold'`, text));
-    } else {
-      for (const w of f.weights) jobs.push(document.fonts.load(`${w} 20px ${f.family}`, text));
-    }
+    for (const w of f.weights) jobs.push(document.fonts.load(`${w} 20px ${f.family}`, text));
     try {
       await Promise.all(jobs);
       await document.fonts.ready;
@@ -478,7 +401,7 @@
   }
   function loadGoogleFontsCss() { /* <link> 로 미리 선언됨 */ }
 
-  /* ────────── 도장 & 이미지 파일 ────────── */
+  /* ────────── 이미지 파일 ────────── */
   function readImage(file) {
     return new Promise((res, rej) => {
       const r = new FileReader();
@@ -492,28 +415,9 @@
       r.readAsDataURL(file);
     });
   }
-  function loadStampDataUrl(dataUrl, label) {
-    const im = new Image();
-    im.onload = () => {
-      imgs.stamp = im;
-      state.stampOn = true;
-      $('stampOn').checked = true;
-      $('stampName').textContent = label || '도장 이미지';
-      $('stampClear').hidden = false;
-      render();
-    };
-    im.src = dataUrl;
-  }
 
   /* ────────── UI 배선 ────────── */
   function bind() {
-    // 템플릿
-    document.querySelectorAll('#tplSeg .seg-b').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('#tplSeg .seg-b').forEach(x => x.classList.toggle('on', x === b));
-      state.template = b.dataset.tpl;
-      applyTemplateUI();
-      render();
-    }));
     // 테두리: 옵션 UI는 기본 숨김(FRAME_OPTIONS_UI=false). 켤 때만 선택값을 쓴다.
     $('grpFrame').hidden = !FRAME_OPTIONS_UI;
     if (!FRAME_OPTIONS_UI) { state.frame = DEFAULT_FRAME; $('frameSel').value = DEFAULT_FRAME; }
@@ -524,11 +428,27 @@
     txt('title', 'title');
     txt('recipient', 'recipient');
     txt('body', 'body');
-    txt('date', 'date');
     txt('issuer', 'issuer');
 
+    // 날짜 — 달력 피커 버튼으로 고른다(직접 입력 없음). 고른 날짜는 ‘YYYY년 M월 D일’로 반영.
+    const dp = $('datePick');
+    dp.value = isoOf(new Date());
+    $('dateLabel').textContent = state.date;
+    $('dateBtn').addEventListener('click', () => {
+      try {
+        if (typeof dp.showPicker === 'function') dp.showPicker();
+        else { dp.focus(); dp.click(); }
+      } catch (_) { try { dp.focus(); } catch (e) {} }
+    });
+    dp.addEventListener('change', () => {
+      const k = koreanDate(dp.value);
+      if (!k) return;
+      state.date = k;
+      $('dateLabel').textContent = k;
+      render();
+    });
+
     $('certNoOn').addEventListener('change', e => { state.certNoOn = e.target.checked; $('certNo').disabled = !e.target.checked; render(); });
-    $('badgeOn').addEventListener('change', e => { state.badgeOn = e.target.checked; render(); });
 
     $('bodySize').addEventListener('input', e => { state.bodySize = parseFloat(e.target.value); $('bodySizeVal').textContent = state.bodySize + 'pt'; render(); });
 
@@ -545,25 +465,6 @@
     });
     $('bgLogoClear').addEventListener('click', () => { imgs.bgLogo = null; $('bgLogoName').textContent = '없음'; $('bgLogoClear').hidden = true; render(); });
 
-    $('heroImg').addEventListener('change', async e => {
-      const file = e.target.files[0]; if (!file) return;
-      try {
-        imgs.hero = await readImage(file);
-        $('heroImgName').textContent = file.name; $('heroImgClear').hidden = false;
-        render();
-      } catch (_) { toast('이미지를 읽지 못했습니다.'); }
-      e.target.value = '';
-    });
-    $('heroImgClear').addEventListener('click', () => { imgs.hero = null; $('heroImgName').textContent = '없음'; $('heroImgClear').hidden = true; render(); });
-    $('heroZoom').addEventListener('input', e => { state.heroZoom = +e.target.value / 100; $('heroZoomVal').textContent = e.target.value + '%'; render(); });
-    $('heroPos').addEventListener('input', e => {
-      state.heroPos = +e.target.value;
-      $('heroPosVal').textContent = state.heroPos === 0 ? '가운데' : (state.heroPos > 0 ? `아래로 ${state.heroPos}` : `위로 ${-state.heroPos}`);
-      render();
-    });
-    $('heroRadius').addEventListener('input', e => { state.heroRadius = +e.target.value; $('heroRadiusVal').textContent = e.target.value; render(); });
-    $('heroBlur').addEventListener('change', e => { state.heroBlur = e.target.checked; render(); });
-
     $('issuerLogo').addEventListener('change', async e => {
       const file = e.target.files[0]; if (!file) return;
       try {
@@ -575,26 +476,22 @@
     });
     $('issuerLogoClear').addEventListener('click', () => { imgs.issuerLogo = null; $('issuerLogoName').textContent = '없음'; $('issuerLogoClear').hidden = true; render(); });
 
-    // 도장
-    $('stampOn').addEventListener('change', e => { state.stampOn = e.target.checked; render(); });
+    // 직인 직접 넣기 (기본 직인은 원본 SVG로 고정, 넣은 이미지가 있으면 그 이미지로 대체)
     $('stampFile').addEventListener('change', async e => {
       const file = e.target.files[0]; if (!file) return;
       try {
-        const im = await readImage(file);
-        imgs.stamp = im; state.stampOn = true; $('stampOn').checked = true;
-        $('stampName').textContent = file.name; $('stampClear').hidden = false;
+        imgs.stamp = await readImage(file);
+        $('stampName').textContent = file.name;
+        $('stampReset').hidden = false;
         render();
       } catch (_) { toast('이미지를 읽지 못했습니다.'); }
       e.target.value = '';
     });
-    $('stampClear').addEventListener('click', () => { imgs.stamp = null; state.stampOn = false; $('stampOn').checked = false; $('stampName').textContent = '없음'; $('stampClear').hidden = true; render(); });
-    $('stampSample').addEventListener('click', () => { loadStampDataUrl('assets/stamp-sample.png', '샘플 직인'); });
-    $('stampPull').addEventListener('click', () => {
-      let d = null;
-      try { d = localStorage.getItem('nr_stamp_last_png'); } catch (_) {}
-      if (!d) { toast('도장 스튜디오에서 저장한 도장이 없습니다.'); return; }
-      loadStampDataUrl(d, '도장 스튜디오 최근 도장');
-      toast('도장 스튜디오의 최근 도장을 불러왔습니다.');
+    $('stampReset').addEventListener('click', () => {
+      imgs.stamp = null;
+      $('stampName').textContent = '기본 직인';
+      $('stampReset').hidden = true;
+      render();
     });
 
     // 폰트
@@ -632,31 +529,12 @@
     });
 
     window.addEventListener('resize', () => { clearTimeout(bind._t); bind._t = setTimeout(render, 120); });
-    window.addEventListener('storage', e => { if (e.key === 'nr_stamp_last_png') updateStampPull(); });
-  }
-
-  function updateStampPull() {
-    let d = null;
-    try { d = localStorage.getItem('nr_stamp_last_png'); } catch (_) {}
-    $('stampPull').disabled = !d;
-    $('stampPull').style.opacity = d ? '1' : '.55';
-  }
-
-  function applyTemplateUI() {
-    const classic = state.template === 'classic';
-    $('grpCertNo').hidden = !classic;
-    $('grpBody').hidden = !classic;
-    $('grpBgLogo').hidden = !classic;
-    $('grpHero').hidden = classic;
-    $('tplHint').textContent = classic
-      ? '상장번호·상장명·수상자·내용·날짜·수여처가 들어가는 기본형.'
-      : '본문 없이 상장명·수상자명·큰 이미지만 넣는 이미지 중심형 (어린이·반려동물·팬덤·기념용).';
-    $('stageTitle').textContent = classic ? '일반 상장형' : '이미지 중심형';
   }
 
   /* ────────── PNG 저장 ────────── */
+  const EXPORT_DPI = 600;   // 고해상도 PNG 저장은 600dpi 고정(선택 UI 없음)
   function savePng() {
-    const dpi = parseInt($('dpiSel').value, 10);
+    const dpi = EXPORT_DPI;
     const pxW = Math.round(54 / 25.4 * dpi);
     const pxH = Math.round(78 / 25.4 * dpi);
     const off = document.createElement('canvas');
@@ -686,14 +564,12 @@
   function initTheme() {
     let saved = null;
     try { saved = localStorage.getItem('nr_theme'); } catch (_) {}
-    const dark = saved ? saved === 'dark' : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    // 기본 테마는 라이트 — 직접 다크로 바꾼 기록이 있을 때만 다크
+    document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
   }
 
   initTheme();
   bind();
-  applyTemplateUI();
-  updateStampPull();
   refreshFont();
   document.fonts.ready.then(render);
   initAssets();
