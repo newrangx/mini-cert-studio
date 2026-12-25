@@ -85,7 +85,7 @@
     bgOpacity: 0.12,
     actualSize: false,
   };
-  const imgs = { bgLogo:null, issuerLogo:null, stamp:null }; // stamp: 사용자가 ‘직인 직접 넣기’로 넣은 이미지
+  const imgs = { bgLogo:null, stamp:null }; // stamp: 사용자가 ‘직인 직접 넣기’로 넣은 이미지
 
   function fmtToday() {
     const d = new Date();
@@ -259,7 +259,7 @@
    * 그 폭을 넘으면 글자만 축소한다. */
   function drawIssuer(c, f, pos) {
     const text = state.issuer.trim();
-    if (!text && !imgs.issuerLogo) return;
+    if (!text) return;
     const M = 22; // 좌우 기본 여백
     const stampLeft = assets.stamp ? STAMP.cx - STAMP.size / 2 - 2.5 : null;
     const left = L.badge.x + L.badge.w + 2.5;
@@ -270,27 +270,11 @@
     let sz = pos.size * f.mul;
     const lsEm = -0.03;
     setFont(c, f, sz, ROLE.issuer);
-    let tw = text ? measure(c, text, sz * lsEm) : 0;
-    let lgo = imgs.issuerLogo;
-    let lh = lgo ? sz : 0, lw = lgo ? lh * (lgo.naturalWidth / lgo.naturalHeight) : 0;
-    const gap = lgo && text ? sz * 0.28 : 0;
-    let total = tw + gap + lw;
-    if (total > avail && total > 0) {
-      const k = avail / total;
-      sz *= k; tw *= k; lh *= k; lw *= k;
-      const g2 = gap * k;
-      total = tw + g2 + lw;
-      setFont(c, f, sz, ROLE.issuer);
-      const x0 = cx - total / 2;
-      c.fillStyle = '#050000';
-      if (lgo) c.drawImage(lgo, x0, pos.y - lh * 0.82, lw, lh);
-      if (text) drawLine(c, text, x0 + lw + g2, pos.y, { align:'left', ls: sz * lsEm });
-      return;
-    }
-    const x0 = cx - total / 2;
+    const tw = measure(c, text, sz * lsEm);
+    if (tw > avail && tw > 0) sz *= avail / tw;
     c.fillStyle = '#050000';
-    if (lgo) c.drawImage(lgo, x0, pos.y - lh * 0.82, lw, lh);
-    if (text) drawLine(c, text, lgo ? x0 + lw + gap : cx, pos.y, { align: lgo ? 'left' : 'center', ls: sz * lsEm });
+    setFont(c, f, sz, ROLE.issuer);
+    drawLine(c, text, cx, pos.y, { align:'center', ls: sz * lsEm });
   }
 
   function drawStamp(c) {
@@ -370,7 +354,7 @@
     lines.push(`· 수상자: ${state.recipient.trim()}`);
     lines.push(`· 내용: ${state.body.split('\n').map(s => s.trim()).filter(Boolean).join(' / ')}`);
     lines.push(`· 날짜: ${state.date.trim()}`);
-    lines.push(`· 수여처: ${state.issuer.trim()}${imgs.issuerLogo ? ' (+로고)' : ''}`);
+    lines.push(`· 수여처: ${state.issuer.trim()}`);
     lines.push("· 금색 '상' 배지: 기본 포함");
     lines.push(`· 도장: ${imgs.stamp ? '직인 직접 첨부' : '기본 직인(원본 SVG)'}`);
     lines.push(`· 폰트: ${f.label.split(' (')[0]} · 본문 ${state.bodySize}pt`);
@@ -465,17 +449,6 @@
     });
     $('bgLogoClear').addEventListener('click', () => { imgs.bgLogo = null; $('bgLogoName').textContent = '없음'; $('bgLogoClear').hidden = true; render(); });
 
-    $('issuerLogo').addEventListener('change', async e => {
-      const file = e.target.files[0]; if (!file) return;
-      try {
-        imgs.issuerLogo = await readImage(file);
-        $('issuerLogoName').textContent = file.name; $('issuerLogoClear').hidden = false;
-        render();
-      } catch (_) { toast('이미지를 읽지 못했습니다.'); }
-      e.target.value = '';
-    });
-    $('issuerLogoClear').addEventListener('click', () => { imgs.issuerLogo = null; $('issuerLogoName').textContent = '없음'; $('issuerLogoClear').hidden = true; render(); });
-
     // 직인 직접 넣기 (기본 직인은 원본 SVG로 고정, 넣은 이미지가 있으면 그 이미지로 대체)
     $('stampFile').addEventListener('change', async e => {
       const file = e.target.files[0]; if (!file) return;
@@ -509,17 +482,8 @@
       render();
     });
 
-    // 저장 & 복사
+    // 저장
     $('savePng').addEventListener('click', savePng);
-    $('copyOrder').addEventListener('click', async () => {
-      const t = orderText();
-      try { await navigator.clipboard.writeText(t); toast('주문 복사용 텍스트를 복사했습니다.'); }
-      catch (_) {
-        const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); toast('주문 복사용 텍스트를 복사했습니다.'); } catch (e) { toast('복사에 실패했습니다.'); }
-        ta.remove();
-      }
-    });
 
     // 테마
     $('themeBtn').addEventListener('click', () => {
